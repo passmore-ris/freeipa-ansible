@@ -1,0 +1,45 @@
+- name: Set up print server
+  hosts: print-server.ipa.rischool.site
+  become: true
+  gather_facts: false
+  vars_files:
+    - vars/secrets.yml
+    - vars/vars.yml
+
+  pre_tasks:
+    - name: Set correct repositories.
+      ansible.builtin.copy:
+        dest: /etc/apt/sources.list
+        owner: root
+        group: root
+        mode: '0644'
+        content:  |
+          deb https://mirror.yandex.ru/debian/ trixie main contrib non-free non-free-firmware
+          deb https://mirror.yandex.ru/debian/ trixie-updates main contrib non-free
+          deb https://mirror.yandex.ru/debian-security/ trixie-security main contrib non-free
+      when: ansible_facts['distribution'] == "Debian"
+
+    - name: Update repositories
+      ansible.builtin.apt:
+        update_cache: true
+      changed_when: false
+
+# Join print server to IPA domain
+  roles:
+    - role: ipaclient
+      state: present
+
+  tasks:
+    - name: Install CUPS
+      ansible.builtin.apt:
+        name: cups
+        state: present
+      when: ansible_os_family == 'Debian'
+
+    - name: Make backup of CUPS .conf file
+      ansible.builtin.copy:
+        remote_src: /etc/cups/cupsd.conf
+        dest: /etc/cups/cupsd.conf.bak
+        owner: root
+        group: root
+        mode: '0440'
