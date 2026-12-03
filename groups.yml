@@ -55,3 +55,13 @@
           - shilenko.r
         state: present
       tags: veyon_users
+
+    - name: Password resetters group
+      freeipa.ansible_freeipa.ipagroup:
+        ipaadmin_password: "{{ vault_ipaadmin_password }}"
+        name: password_resetters
+        description: Members of this group are simply able to reset passwords in Keycloak
+        user:
+          - mctest.t
+        state: present
+      tags: password_resetters
